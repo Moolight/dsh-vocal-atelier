@@ -29,10 +29,10 @@ WHISPER_FILES = ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"]
 REQUIRED_MODULES = ["numpy", "soundfile", "torch", "torchaudio", "faster_whisper"]
 
 REQUIRED_COMFY_MODELS = [
-    ("checkpoints/yue2_3b_int8_convrot.safetensors", "YuE2 歌曲生成"),
-    ("audio_encoders/sheetsage2_bf16.safetensors", "SheetSage2 音频转谱"),
-    ("tts/Spark-TTS-0.5B/LLM/model.safetensors", "Spark-TTS 本地声线克隆"),
-    ("checkpoints/ace_step_1.5_turbo_aio.safetensors", "ACE-Step 1.5 备选引擎"),
+    ("yue2_3b_int8_convrot.safetensors", "YuE2 歌曲生成", "checkpoints"),
+    ("sheetsage2_bf16.safetensors", "SheetSage2 音频转谱", "audio_encoders"),
+    ("Spark-TTS-0.5B", "Spark-TTS 本地声线克隆", "tts"),
+    ("ace_step_1.5_turbo_aio.safetensors", "ACE-Step 1.5 备选引擎", "checkpoints"),
 ]
 
 
@@ -80,18 +80,40 @@ def _whisper_status(key: str, target: Path, repo: str, size_mb: int) -> dict:
 def _comfy_status() -> dict:
     cp = comfy_probe()
     models_root = (COMFY_INSTALL / "models") if COMFY_INSTALL else None
-    found = []
     try:
         nodes = set(_get("/object_info", timeout=8).keys())
     except Exception:  # noqa: BLE001
         nodes = set()
+
+    def list_models(folder: str) -> set[str]:
+        try:
+            data = _get("/models/" + folder, timeout=8)
+        except Exception:  # noqa: BLE001
+            return set()
+        if isinstance(data, str):
+            return {data}
+        if isinstance(data, list):
+            return {str(x) for x in data}
+        return set()
+
+    ckpts = list_models("checkpoints")
+    encoders = list_models("audio_encoders")
     present = []
     missing = []
-    for rel, label in REQUIRED_COMFY_MODELS:
+    for name, label, folder in REQUIRED_COMFY_MODELS:
+        ok = False
         try:
-            ok = bool(models_root and (models_root / rel).is_file())
+            if folder == "checkpoints":
+                ok = name in ckpts or bool(models_root and (models_root / "checkpoints" / name).is_file())
+            elif folder == "audio_encoders":
+                ok = name in encoders or bool(models_root and (models_root / "audio_encoders" / name).is_file())
+            elif folder == "tts":
+                ok = bool(models_root and (models_root / "tts" / name / "LLM" / "model.safetensors").is_file())
+                if not ok and cp["online"]:
+                    # ComfyUI 的 /models/tts 不列子目录，节点存在时按可用处理
+                    ok = "SparkTTSClone" in nodes or "SparkTTSRun" in nodes
         except PermissionError:
-            ok = cp["online"] and ("YuE2GenerateMusic" in nodes if "yue2" in rel else True)
+            ok = cp["online"]
         (present if ok else missing).append(label)
     songlrc_ok = "SongLyricsToLRC" in nodes
     return {
@@ -100,7 +122,7 @@ def _comfy_status() -> dict:
         "installable": False,
         "detail": f"{'在线' if cp['online'] else '离线'}｜权重 {len(present)}/{len(REQUIRED_COMFY_MODELS)}｜SongLRC {'就绪' if songlrc_ok else '缺失'}"
                    + (f"｜缺 {', '.join(missing)}" if missing else ""),
-        "hint": "权重位于本机 ComfyUI 的 models 目录；缺失时可在 HuggingFace/ComfyUI-Manager 下载同名文件放入对应目录（项目不改动外部目录）",
+        "hint": "权重通过运行中的 ComfyUI 模型清单识别（无需配置本机路径）；缺失时可用 ComfyUI-Manager 或 HuggingFace 下载同名文件放入对应目录",
         "present": present, "missing": missing, "songlrc": songlrc_ok,
     }
 
