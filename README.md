@@ -2,7 +2,7 @@
 
 量出你嗓子真正舒服的音区，再让作曲、编曲、作词、歌手克隆都围着它转。面向音乐制作外行的本地优先工具。
 
-> 在线预览与分享页：https://moolight.github.io/dsh-vocal-atelier/ ｜ 桌面版下载：https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.4.0
+> 桌面版下载：https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.4.0
 >
 > 有限开源范围：只公开程序源码、文档与构建脚本；任何人的声域档案、录音、报告、API Key、本地模型权重与生成音频都不入库。
 

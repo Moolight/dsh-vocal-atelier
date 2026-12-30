@@ -13,7 +13,6 @@ OUT.mkdir(exist_ok=True)
 REPO = "https://github.com/Moolight/dsh-vocal-atelier"
 RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.4.0"
 DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.4.0/VocalAtelier-1.4.0-win-x64.zip"
-SITE = "https://moolight.github.io/dsh-vocal-atelier/"
 VERSION = "v1.4.0"
 
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -195,7 +194,6 @@ ul{{margin:8px 0 0 18px;padding:0}} li{{margin:4px 0}}
 做了一个给自己用的唱歌工具：**声域工坊 Vocal Atelier**。
 先量出你嗓子真正舒服的音区，再按这个音区写歌；不会发声也能从 13 课练声开始，录一段就告诉你哪里偏高、哪里气不够。还能分部件改词曲编、导出 MIDI / 乐谱 / 工程包。
 开源了，Windows 桌面版可下载：{REPO}
-在线预览：{SITE}
 
 ## 版本 B · 朋友圈（功能清单）
 最近在折腾这个：**声域工坊** —— 本地优先的唱歌与写歌工具 🎤
@@ -206,7 +204,6 @@ ul{{margin:8px 0 0 18px;padding:0}} li{{margin:4px 0}}
 · 导出多轨 MIDI / MusicXML / LRC / WAV·FLAC·MP3
 项目页：{REPO}
 发布页（v1.4.0 桌面版）：{RELEASE}
-在线预览：{SITE}
 
 ## 版本 C · QQ空间（稍长）
 分享一个自己写的小项目：**声域工坊 · Vocal Atelier**（开源）。
@@ -219,7 +216,6 @@ ul{{margin:8px 0 0 18px;padding:0}} li{{margin:4px 0}}
 5️⃣ 导出：多轨 MIDI、MusicXML、LRC/SRT、WAV/FLAC/MP3、Reaper 工程包。
 仓库（只公开代码，不含任何个人数据/录音/模型）：{REPO}
 桌面版 v1.4.0 下载：{DOWNLOAD}
-在线预览（落地页）：{SITE}
 
 ## 配图与二维码
 - 朋友圈海报：`share/poster_moments_1080x1440.png`
@@ -230,7 +226,6 @@ ul{{margin:8px 0 0 18px;padding:0}} li{{margin:4px 0}}
 
 ## 链接
 - 开源仓库：{REPO}
-- 在线预览 / 落地页：{SITE}
 - 发布页：{RELEASE}
 - 桌面版直链：{DOWNLOAD}
 
