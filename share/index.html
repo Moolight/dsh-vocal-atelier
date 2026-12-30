@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>声域工坊 Vocal Atelier</title>
+<style>
+body{margin:0;background:#0a1220;color:#e9f2fa;font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:34px;margin:0 0 6px} .sub{color:#8bd7ef;font-size:15px;margin-bottom:22px}
+img{width:100%;border-radius:16px;border:1px solid #243c52;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+a.btn{display:block;text-align:center;padding:14px 16px;border-radius:12px;text-decoration:none;font-weight:600}
+a.primary{background:#6cc7e8;color:#06131d} a.secondary{background:#12283a;color:#cfe8f7;border:1px solid #2c566e}
+.card{background:#111d2b;border:1px solid #243c52;border-radius:16px;padding:20px;margin:16px 0}
+ul{margin:8px 0 0 18px;padding:0} li{margin:4px 0}
+.qr{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.qr img{width:150px} .qr small{color:#8aa3ba;display:block;margin-top:6px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>声域工坊 · Vocal Atelier</h1>
+<div class="sub">量出你嗓子真正舒服的音区，再让作曲、作词、编曲都围着它转 · 开源 v1.4.0</div>
+<img src="poster_moments_1080x1440.png" alt="声域工坊预览">
+<div class="grid">
+<a class="btn primary" href="https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.4.0/VocalAtelier-1.4.0-win-x64.zip">下载 Windows x64 桌面版（v1.4.0）</a>
+<a class="btn secondary" href="https://github.com/Moolight/dsh-vocal-atelier">访问 GitHub 开源仓库</a>
+</div>
+<div class="card"><strong>它能做什么</strong>
+<ul>
+<li>零基础 13 课练声：听标准音、录一段跟唱，给出偏高/偏低、抖动、气息与具体矫正建议</li>
+<li>声域报告：半音热力图、换声点、推荐调性；支持简单/深度采样</li>
+<li>分部件词曲编：作曲、作词、编曲、演唱独立重生成；支持原伴奏·改词 / 重唱</li>
+<li>可选大模型：按设备下载本地 Qwen，或接 OpenAI 兼容 API，显示 token 用量与余额</li>
+<li>工程导出：多轨 MIDI、MusicXML、LRC/SRT、WAV/FLAC/MP3、Reaper 工程包</li>
+</ul></div>
+<div class="card"><strong>开源范围（有限开源）</strong>
+<ul>
+<li>公开：程序源码、文档、构建脚本</li>
+<li>不公开/不入库：任何人的声域档案、录音、报告、API Key、本地模型权重</li>
+<li>运行数据默认留在本机；可选 ComfyUI / 本地大模型 / 网络 API，由使用者自行启用</li>
+</ul></div>
+<div class="card"><strong>扫码查看</strong>
+<div class="qr"><div><img src="qr_repo.png"><small>开源仓库</small></div><div><img src="qr_release.png"><small>发布页 / 下载</small></div></div>
+</div>
+</div></body></html>
