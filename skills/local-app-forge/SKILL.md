@@ -14,10 +14,10 @@ description: "在 DeepSeek Harness 里从零构建本地优先的实用应用（
 - 不编造验证结果。GUI 被环境拦住就如实说，并改用可验证的路径（HTTP/单测/静态检查）。
 
 ## 2. 技术选型模板
-- **后端**：Python 标准库 `http.server.ThreadingHTTPServer`，零新增依赖；优先使用项目内 `.venv` 或 `VA_PYTHON` 指定的解释器。避免在受限环境里直接 `pip install`（Windows 下 `tempfile.mkdtemp` 权限坑；必要时用 `--without-pip` + 沙箱补丁）。
+- **后端**：Python 标准库 `http.server.ThreadingHTTPServer`，零新增依赖；优先使用项目内 `.venv` 或 `VA_PYTHON` 指定的解释器。不要在代码里写死本机绝对路径或别的项目名；所有外部目录都用环境变量覆盖（如 `VA_PYTHON` / `VA_FFMPEG` / `VA_COMFY_INSTALL` / `VA_DATA_DIR`）。运行期用到的辅助脚本要么内置到项目 `scripts/`，要么明确作为可选依赖。避免在受限环境里直接 `pip install`（Windows 下 `tempfile.mkdtemp` 权限坑；必要时用 `--without-pip` + 沙箱补丁）。
 - **前端**：纯静态 `index.html + styles.css + app.js + i18n.js`，零构建。所有交互 `fetch('/api/...')`。
 - **桌面端**：Electron 壳（`desktop/main.js`）启动时挑空闲端口拉起 Python 后端、轮询 `/api/health`、再用 `BrowserWindow` 加载；数据目录用环境变量 `VA_DATA_DIR` 固定到 `resources/app/data`。
-- **项目结构**：`backend/{analysis,creation,io,clone,...}`、`frontend/`、`scripts/`、`tests/`、`content/`（正式数据）、`drafts/dev_data/`（开发数据）、`assets/`、`memory/`、`trash/`。
+- **项目结构**：`backend/{analysis,creation,io,clone,...}`、`frontend/`、`scripts/`、`tests/`、`assets/`；运行期数据放 `content/` 或 `drafts/dev_data/`，但两者都应 `.gitignore`，不入库。
 - 配置用环境变量：`X_ENV=dev|prod`、`X_DATA_DIR`、`X_PORT`、外部工具路径。
 
 ## 3. 开发纪律
@@ -29,7 +29,7 @@ description: "在 DeepSeek Harness 里从零构建本地优先的实用应用（
 
 ## 4. 数据与界面必须闭环
 - 任何后台能生成的东西（分析档案、报告、作品、方案、导出包）必须出现在界面「资产库」：可列出、可一键载入工作区、可下载。
-- 提供「示例工程」一键导入（开发环境产出 → 正式环境幂等导入），界面打开即预载入示例。
+- 本地测试用的「示例工程 / 一键导入」只能存在于本地数据目录，不能打包进公开发布版；公开版默认空状态。清理掉硬编码示例入口后，要用通用逻辑保留本地体验：记住上次打开的档案/作品，若只有一个档案则打开时自动载入它（不要在代码里写死某个人名）。
 - 列表条目要归并同源文件（如 `.zip`/`.abc`/`.mid` 属于同一作品），不要裂成多条。
 
 ## 5. 环境与外部配置
@@ -37,6 +37,7 @@ description: "在 DeepSeek Harness 里从零构建本地优先的实用应用（
 - 下载物只落本项目 `.cache/` 并 `.gitignore`；下载走镜像（如 `hf-mirror.com`）带浏览器 UA、重试、`.ready` 完成标记；半下载不得判定就绪。
 - 镜像缺文件时可复用本机已有同款文件（如 Whisper `vocabulary.txt` 多语言通用）。
 - 外部目录只读检测；不在代码里硬改用户环境。
+- **ComfyUI 模型检测优先走运行中 API，不读本机路径**：`GET /models/checkpoints`、`GET /models/audio_encoders` 取可用文件，`GET /object_info` 取节点；`/models/tts` 不列子目录，Spark-TTS 这类按节点存在 + 可选 `VA_COMFY_INSTALL` 文件系统兜底判断。只删硬编码路径不补 API 检测，会把本机已有的模型误报成 0/4。
 
 ## 6. 可配置 Agent（避免摆设）
 - 把“采样引导 Agent”和“报告分析 Agent”拆成独立配置对象，存 `settings/agents.json`。
@@ -76,15 +77,21 @@ description: "在 DeepSeek Harness 里从零构建本地优先的实用应用（
 - SemVer：首个正式桌面版 1.0.0；新增兼容功能升 MINOR（如 1.1.0）；修复升 PATCH。
 - `VERSION` 单一来源；`package.json`、界面页脚、`/api/env/info` 同心。
 - Electron 安装：`npm install --no-save electron@<ver>` 可能因全局 `ELECTRON_RUN_AS_NODE=1` 或缓存权限不下载二进制；用项目内 `npm_config_cache`/`ELECTRON_CACHE`，再 `node install.js`。
-- 打包：复制 electron dist → 改名 exe → `resources/app` 放 package.json/main.js 与应用文件（backend/frontend/assets/content/VERSION）→ 删除 `default_app.asar` → zip。
-- 便携数据放 `resources/app/data`，避免外部绝对路径；`main.js` 用 `VA_DATA_DIR` 传给后端。
+- 打包：复制 electron dist → 改名 exe → `resources/app` 放 package.json/main.js 与应用文件（backend/frontend/assets/scripts/align/VERSION 等）→ 删除 `default_app.asar` → zip。
+- **公开发布版不要复制 `content/` 或任何示例数据**：`resources/app/data` 只放空目录/占位；先检查包内无个人文件名（如 `personal_files=0`）。如果后端运行期需要 `scripts/align/` 这类辅助脚本，务必一起打包，否则只是源码能跑、安装包报错。
+- 便携数据放 `resources/app/data`，避免外部绝对路径；`main.js` 用 `VA_DATA_DIR` 传给后端。Python 解释器查找顺序：`VA_PYTHON` → `APP_ROOT/runtime/python.exe` → 相对项目 `.venv` → `python`，不要写死用户目录。
+- 更新发布包：`gh release delete-asset <tag> <name> -y` 后重新 `gh release upload`，再核对资产大小；同一版本可覆盖资产，但功能变更应升版本号。
 - 若系统全局有 `ELECTRON_RUN_AS_NODE`，用户双击不受影响，但测试时要在子进程环境里清掉。
 
-## 11. 版本管理与私有仓库
+## 11. 版本管理与仓库
 - 私有仓库通过 `gh repo create --private`；SSH 推送被沙箱拦时改 `gh api` Git Data API 单提交推送。
+- **公开/开源前必须做隐私清理**：`content/`、`drafts/`、`memory/`、`.cache/`、API Key、音频、模型权重全部 `.gitignore` 并从索引移除；全仓库 `git grep` 检查 `D:\`、`/Users/`、其他项目名、个人姓名等。把 `git ls-files` 当白名单逐项确认。
+- **旧提交会残留**：即使给 main 强推了一个干净的单提交，旧的未引用提交仍可能按 SHA 访问。最稳妥的公开方式是：把旧私有仓库改名为 `<name>-private` 归档（保持 private），再新建同名公开仓库，只推干净孤儿提交；不要把旧仓库直接改 public。
+- 用 `gh api` 做孤儿提交时不要带 `base_tree`/`parents`，`PATCH refs/heads/main {sha, force:true}`；推送脚本里 `gh repo view` 要在 `Set-Location` 到项目目录之后再执行，否则推断不到仓库。
 - `git ls-files` 对中文路径会八进制转义，脚本用 `git -c core.quotePath=false ls-files`。
 - `.gitignore` 排除：`.cache/`、模型权重、音频、个人档案、`dist/`、`desktop/node_modules/`、`drafts/*cache`、`trash/`。
 - 工作日志写 `memory/工作日志.md`；项目复盘写 `memory/<日期>-<项目>.md`。
+  （这些记录默认只在本地，仓库里应忽略 `memory/`。）
 
 ## 12. 用户沟通
 - 先结论、再证据、再下一步。
@@ -95,9 +102,22 @@ description: "在 DeepSeek Harness 里从零构建本地优先的实用应用（
 
 ## 13. 新应用启动清单
 1. 明确用户是谁（专业/零基础）、核心闭环、隐私边界。
-2. 建目录骨架与配置；写 `PRODUCT_SPEC.md`、`ENV_AUDIT.md`、`PLANS.md`。
+2. 建目录骨架与配置；写 `PRODUCT_SPEC.md`、`PLANS.md`（本机环境审计若含绝对路径，只放本地不入库）。
 3. 实现最小可测核心 + 合成样例测试。
-4. 接 HTTP 接口与静态界面；做资产库与示例导入。
+4. 接 HTTP 接口与静态界面；做资产库；示例导入只用于本地开发数据，公开版保持空状态。
 5. 加环境自检/下载、Agent 配置、分部件工作台、主题/i18n/移动端/懒人模式。
 6. 跑全量回归 + HTTP 冒烟 + DOM 检查。
-7. 写 CHANGELOG/VERSION，打桌面包，私有仓库推送，复盘并沉淀技能。
+7. 写 CHANGELOG/VERSION，打干净桌面包，私有/公开仓库推送，复盘并沉淀技能。
+
+## 14. 有限开源与公开发布（新增）
+- “有限开源”= 公开代码/文档/构建脚本，不公开个人数据、音频、模型权重、Key。README 要有一段「开源范围」写清楚。
+- 发布前清理硬编码 demo 文案和人名（前端、i18n、后端提示、README、CHANGELOG 都要 grep），否则清完数据仍会暴露。
+- 清完硬编码路径后，本地功能要逐项回归：特别检查原来依赖外部项目的脚本是否已内置；原来依赖外部目录的工具检测是否改为 API/环境变量；本地已有数据是否能照常载入。
+- 公开仓库用匿名访问验证仓库页/发布页/下载直链；`Invoke-WebRequest` 可能因 TLS 报错，改用 Python `urllib` 验证。Release 资产用 `gh release view --json assets` 核对名称与字节数。
+- GitHub Pages 不是必需：开启后若持续 `errored`/404，直接关闭 Pages 并移除死链；用仓库页 + Release 页 + 可下载的分享包替代，不要把死链发给用户。
+
+## 15. 分享物料（朋友圈 / QQ空间 / 落地页）
+- 用脚本生成，可复现：`scripts/make_share.py` 产出文案 Markdown、1080×1440 朋友圈海报、1080×1080 QQ空间海报、仓库/发布页二维码、独立落地页 HTML；打包成 `share-kit.zip` 挂到 Release。
+- 海报用 Pillow 画：深色渐变 + 网格 + 功能卡片 + 二维码；检查文字是否截断、二维码是否带标签（仓库 / 发布页下载）。中文字体用系统 `msyh.ttc/msyhbd.ttc`。
+- 二维码：`qrcode` 库装不上时（受限 pip 临时目录权限），可用在线二维码 API（如 api.qrserver.com / quickchart.io/qr）生成 PNG 再嵌入；二维码内容用公开仓库/发布页 URL。
+- 文案至少准备三版：朋友圈短版、朋友圈功能清单版、QQ空间长版；每版都带仓库链接、发布页链接、直接下载链接，并说明“只公开代码，不含任何个人数据/模型”。
