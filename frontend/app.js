@@ -914,6 +914,7 @@ async function loadLibrary() {
 
 async function loadProfileIntoUI(name, go) {
   const r = await api('/api/library/load?kind=profile&name=' + encodeURIComponent(name));
+  localStorage.setItem('va_last_profile', name);
   state.singer = name; $('#singer').value = name;
   renderReport(r.profile);
   $('#report-body').hidden = false; $('#create-body').hidden = false;
@@ -923,6 +924,7 @@ async function loadProfileIntoUI(name, go) {
 }
 async function loadSongIntoUI(name, go) {
   const d = await api('/api/library/load?kind=song&name=' + encodeURIComponent(name));
+  localStorage.setItem('va_last_song', name);
   state.singer = d.singer; state.title = d.title;
   $('#singer').value = d.singer; $('#title').value = d.title; $('#export-title').value = d.title;
   $('#report-body').hidden = false; $('#create-body').hidden = false;
@@ -1292,5 +1294,20 @@ async function init() {
   loadLanStatus();
   loadLLMStatus();
   setStartMode(state.library && state.library.profiles.length ? 'sample' : 'train');
+  // 通用体验：自动载入上次打开的档案；若本地只有一个档案则直接载入它
+  if (state.library && state.library.profiles.length) {
+    const savedP = localStorage.getItem('va_last_profile');
+    const p = state.library.profiles.find((x) => x.singer === savedP)
+      || (state.library.profiles.length === 1 ? state.library.profiles[0] : null);
+    if (p) {
+      try {
+        await loadProfileIntoUI(p.singer);
+        const savedS = localStorage.getItem('va_last_song');
+        const s = state.library.songs.find((x) => x.id === savedS && x.singer === p.singer)
+          || state.library.songs.find((x) => x.singer === p.singer);
+        if (s) await loadSongIntoUI(s.id);
+      } catch (e) { /* 自动载入失败不阻断界面 */ }
+    }
+  }
 }
 init().catch((e) => toast('Init: ' + e.message));
