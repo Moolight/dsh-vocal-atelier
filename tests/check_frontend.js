@@ -1,0 +1,11 @@
+const fs = require('fs');
+const path = require('path');
+const root = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'frontend', 'index.html'), 'utf8');
+const js = fs.readFileSync(path.join(root, 'frontend', 'app.js'), 'utf8');
+const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+const refs = [...new Set([...js.matchAll(/\$\('#([^']+)'\)/g)].map((m) => m[1]))];
+const dynamic = new Set(['submit-wf', 'run-clone', 'play-tone', 'train-rec-btn', 'train-file', 'train-time', 'training-feedback', 'go-next', 'go-sample', 'lazy-again', 'lazy-next', 'lazy-submit-yue']);
+const missing = refs.filter((r) => !ids.has(r) && !dynamic.has(r));
+console.log('DOM ids:', ids.size, '| JS refs:', refs.length, '| missing:', missing.join(',') || 'none');
+if (missing.length) process.exit(1);

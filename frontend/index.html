@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="abyss">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>声域工坊 · Vocal Atelier</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M3 18c2-7 7-10 13-10 7 0 11 4 13 10-3 5-8 8-14 8-5 0-9-2-12-8Z" stroke="currentColor" stroke-width="1.6"/><path d="M11 14v4M16 11v10M21 14v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <div>
+          <h1 data-i18n="app.name">声域工坊</h1>
+          <p data-i18n="app.tagline">先量嗓子，再写歌</p>
+        </div>
+      </div>
+      <div class="top-controls">
+        <span class="env-badge" id="env-badge">PROD</span>
+        <div class="pill" id="comfy-status"><span class="dot"></span><span data-i18n="status.checking">检测本机模型…</span></div>
+        <div class="theme-picker" id="theme-picker" aria-label="Theme">
+          <button class="swatch" data-theme="abyss" style="background:#6cc7e8"></button>
+          <button class="swatch" data-theme="porcelain" style="background:#1f7fa8"></button>
+          <button class="swatch" data-theme="dusk" style="background:#c39bf0"></button>
+          <button class="swatch" data-theme="oat" style="background:#b56f38"></button>
+          <button class="swatch" data-theme="mint" style="background:#6fd3b8"></button>
+        </div>
+        <div class="lang-toggle"><button data-lang="zh" class="active">中</button><button data-lang="en">EN</button></div>
+        <div class="lang-toggle device-toggle" id="device-toggle"><button data-device="desktop" class="active">▣</button><button data-device="mobile">▤</button></div>
+        <button class="lazy-toggle on" id="lazy-toggle"><span class="dot"></span><span data-i18n="lazy.switch">懒人模式</span></button>
+      </div>
+    </header>
+
+    <nav class="steps desktop-only" id="nav">
+      <button class="nav-btn active" data-step="sample"><span>01</span><em data-i18n="nav.sample">采样</em></button>
+      <button class="nav-btn" data-step="report"><span>02</span><em data-i18n="nav.report">声域报告</em></button>
+      <button class="nav-btn" data-step="create"><span>03</span><em data-i18n="nav.create">词曲编</em></button>
+      <button class="nav-btn" data-step="clone"><span>04</span><em data-i18n="nav.clone">克隆与导出</em></button>
+      <button class="nav-btn" data-step="library"><span>05</span><em data-i18n="nav.library">资产库</em></button>
+      <button class="nav-btn" data-step="settings"><span>06</span><em data-i18n="nav.settings">设置</em></button>
+    </nav>
+
+    <main>
+      <!-- 懒人模式：零配置单页闭环 -->
+      <div id="lazy-view">
+        <div class="lazy-hero">
+          <div class="card-head" style="border:none;padding:0;margin-bottom:10px">
+            <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" stroke-linejoin="round"/></svg><h2 class="shimmer-text" data-i18n="lazy.title">今天只要做这一件事</h2></div>
+            <span class="lazy-pill" id="lazy-progress"></span>
+          </div>
+          <p id="lazy-cheer"></p>
+        </div>
+        <div class="card tint glow">
+          <div class="card-head"><h2 id="lazy-lesson-title"></h2><span class="tag" id="lazy-lesson-meta"></span></div>
+          <p class="hint" id="lazy-why" style="margin:0 0 14px"></p>
+          <div id="lazy-steps" class="protocol"></div>
+          <div class="actions" style="margin-top:18px">
+            <button class="secondary" id="lazy-tone" hidden>♪ <span data-i18n="train.play_tone">听标准音</span></button>
+            <button class="primary lazy-big" id="lazy-rec-btn"><span class="eq-bars"><i></i><i></i><i></i><i></i><i></i></span> <span id="lazy-rec-label" data-i18n="train.record">录一段跟唱</span></button>
+            <label class="upload-btn" style="flex:1 1 200px;padding:16px"><span data-i18n="train.import">或导入练习音频</span><input id="lazy-file" type="file" accept="audio/*" hidden /></label>
+          </div>
+          <div class="rec-time mono" id="lazy-time" hidden></div>
+          <div id="lazy-feedback"></div>
+        </div>
+        <div class="card accent">
+          <div class="card-head"><h2 data-i18n="lazy.song_title">懒人一键出歌</h2><span class="tag muted">零参数</span></div>
+          <p class="hint" style="margin:0 0 12px" data-i18n="lazy.song_desc">选一个今天的心情，剩下的调性、旋律、歌词、编曲和导出包全交给它。</p>
+          <div class="chords" id="lazy-moods"></div>
+          <label class="field" style="margin-top:14px"><span data-i18n="label.singer">歌手名字</span><input id="lazy-singer" type="text" value="懒人歌手" /></label>
+          <div class="actions"><button class="primary lazy-big" id="lazy-compose-btn" data-i18n="lazy.compose_go">帮我写一首歌</button></div>
+          <div id="lazy-song-out"></div>
+        </div>
+        <div class="card advanced-only" id="lazy-offline-card"></div>
+        <p class="hint" style="text-align:center" data-i18n="lazy.switch_hint">想调参数、看完整报告或管理资产？点右上角「懒人模式」关闭即可。</p>
+      </div>
+
+      <!-- 01 练声与采样 -->
+      <section class="panel active" id="step-sample">
+        <div class="card" style="padding-bottom:14px">
+          <div class="card-head" style="margin-bottom:0;padding-bottom:0;border:none">
+            <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4" stroke-linecap="round"/></svg><h2 data-i18n="card.start_zero">零基础练声与舒适区采样</h2></div>
+            <div class="segmented" id="start-mode">
+              <button class="active" data-smode="train" data-i18n="start.train">零基础练声</button>
+              <button data-smode="sample" data-i18n="start.sample">正式采样</button>
+            </div>
+          </div>
+        </div>
+        <div id="sample-training">
+          <div class="card tint">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18l5-6 4 3 7-9" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="train.path">从不会唱到能唱 · 13 课路径</h2></div><span class="tag ok" id="training-progress-tag"></span></div>
+            <div id="training-overview" class="hint" style="margin:0"></div>
+          </div>
+          <div class="grid-2">
+            <div class="card accent">
+              <div class="card-head"><h2 data-i18n="train.lessons">课程清单</h2><span class="tag muted" id="training-level-count"></span></div>
+              <div id="training-lessons"></div>
+            </div>
+            <div class="card glow">
+              <div class="card-head"><h2 id="training-title">选择一课开始</h2><span class="tag" id="training-level"></span></div>
+              <div id="training-detail"></div>
+            </div>
+          </div>
+        </div>
+        <div id="sample-formal" hidden>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4" stroke-linecap="round"/></svg><h2 data-i18n="card.start">开始采样</h2></div><span class="tag" data-i18n="tag.step1">第一步</span></div>
+              <label class="field"><span data-i18n="label.singer">歌手名字</span><input id="singer" type="text" value="默认歌手" /></label>
+              <div class="mode-row" id="mode-row">
+                <button class="mode-btn active" data-mode="simple"><strong data-i18n="mode.simple">简单采样</strong><small data-i18n="mode.simple.sub">约 1.4 分钟</small></button>
+                <button class="mode-btn" data-mode="deep"><strong data-i18n="mode.deep">深度采样</strong><small data-i18n="mode.deep.sub">约 5.3 分钟</small></button>
+              </div>
+              <div class="record-area">
+                <button class="rec-btn" id="rec-btn"><span class="rec-dot"></span><span id="rec-label" data-i18n="btn.record">按住开录</span></button>
+                <div class="rec-time mono" id="rec-time">00:00</div>
+              </div>
+              <div class="divider"><span data-i18n="btn.or">或者</span></div>
+              <label class="upload-btn"><span data-i18n="btn.import">导入已录好的音频</span><input id="file-input" type="file" accept="audio/*" hidden /></label>
+              <p class="hint" data-i18n="hint.sample">关掉伴奏和风扇，靠近麦克风</p>
+              <div class="progress" id="progress" hidden><div class="bar"></div><span>Analyzing pitch and comfort zone…</span></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14M5 12h14M5 18h9" stroke-linecap="round"/></svg><h2 data-i18n="card.guide">本次引导</h2></div><span class="tag muted" id="protocol-meta"></span></div>
+              <ol class="protocol" id="protocol-list"></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 声域报告 -->
+      <section class="panel" id="step-report">
+        <div class="empty" id="report-empty">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 36c4-12 12-18 24-18 12 0 20 6 24 18-5 9-13 14-24 14S13 45 8 36Z"/><path d="M22 28v16M32 22v28M42 28v16" stroke-linecap="round"/></svg>
+          <div data-i18n="empty.sample">还没有声域档案</div>
+          <button class="link" data-goto="sample" data-i18n="nav.sample">采样</button>
+        </div>
+        <div id="report-body" hidden>
+          <div class="metrics" id="metrics"></div>
+          <div class="card glow">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18V9M8 18V5M12 18v-8M16 18V7M20 18v-6" stroke-linecap="round"/></svg><h2 data-i18n="card.heatmap">半音舒适区地图</h2></div><span class="tag muted" data-i18n="card.heatmap.tag">绿=舒适</span></div>
+            <canvas id="heatmap" height="190"></canvas>
+          </div>
+          <div class="grid-2">
+            <div class="card accent">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2" stroke-linecap="round"/></svg><h2 data-i18n="card.keys">调性与移调建议</h2></div></div>
+              <div id="keys"></div>
+            </div>
+            <div class="card glow">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 16l5-6 4 4 4-8 5 6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="card.curve">音高轨迹</h2></div><span class="tag muted" id="curve-note"></span></div>
+              <canvas id="curve" height="190"></canvas>
+            </div>
+          </div>
+          <div class="card summary tint" id="summary"></div>
+          <div class="card glow">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20V6M6 10l6-4 6 4M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="card.coaching">演唱优化提升方案</h2></div><span class="tag muted">15 min / day</span></div>
+            <div id="coaching-body" class="empty" style="padding:24px" data-i18n="empty.coaching">完成采样后可生成针对你嗓子的每日练习与选曲建议。</div>
+            <div class="actions"><button class="primary" id="coach-btn" data-i18n="btn.coaching">生成演唱提升方案</button><a class="secondary" id="coach-dl" href="#" hidden data-i18n="btn.downloadplan">下载完整方案（Markdown）</a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 词曲编 · 分部件工作台 -->
+      <section class="panel" id="step-create">
+        <div class="empty" id="create-empty">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M24 44V16l26-5v28"/><circle cx="18" cy="46" r="6"/><circle cx="44" cy="41" r="6"/></svg>
+          <div data-i18n="empty.create">创作会锁定你的舒适区，请先完成采样</div>
+          <button class="link" data-goto="sample" data-i18n="nav.sample">采样</button>
+        </div>
+        <div id="create-body" hidden>
+          <div class="card tint glow">
+            <div class="card-head">
+              <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 16V8l16-3v16L4 16Z"/><circle cx="9" cy="17" r="2"/><circle cx="18" cy="15" r="2"/></svg><h2>先选创作方式</h2></div>
+              <div class="segmented" id="create-mode"><button class="active" data-vmode="single" data-i18n="opt.single">单方案创作</button><button data-vmode="dual" data-i18n="opt.dual">原样 vs 优化 对照</button></div>
+            </div>
+            <div class="mode-row" id="creation-mode">
+              <button class="mode-btn active" data-cmode="fresh"><strong>① 全新创作</strong><small>旋律、歌词、编曲、演唱全部按你的声域从零生成，最省心也最稳。</small></button>
+              <button class="mode-btn" data-cmode="original_lyrics"><strong>② 原伴奏 · 改词</strong><small>保留原曲旋律，只换新歌词；适合「这首歌旋律不变，词改成我的故事」。</small></button>
+              <button class="mode-btn" data-cmode="original_vocal"><strong>③ 原伴奏 · 重唱</strong><small>保留原曲旋律，换演唱方式/声线；当前输出整曲，叠回原伴奏需分轨。</small></button>
+            </div>
+            <p class="hint" id="creation-mode-hint" style="margin:0 0 6px">全新创作：四步依次是作曲 → 作词 → 编曲 → 演唱。每一步都能单独重来，改上游会提示下游是否需要跟着更新。</p>
+            <div id="reference-panel" hidden>
+              <div class="subblock"><h3>原曲旋律参考（保留原旋律必填）</h3></div>
+              <div class="grid-2">
+                <div>
+                  <label class="field"><span>上传原曲音频（推荐完整原曲，用于提取人声旋律）</span><input id="ref-file" type="file" accept="audio/*" /></label>
+                  <div class="actions"><button class="secondary" id="ref-extract">提取原曲旋律（SheetSage2）</button></div>
+                  <p class="hint" id="ref-status" style="margin-top:10px">尚未提取。也可在右侧直接粘贴原曲 ABC 乐谱。</p>
+                </div>
+                <div>
+                  <label class="field"><span>或粘贴原曲 ABC 乐谱</span><textarea id="ref-abc" style="min-height:110px" placeholder="X:1&#10;T:原曲&#10;M:4/4&#10;L:1/8&#10;Q:1/4=90&#10;K:C&#10;% Verse&#10;..."></textarea></label>
+                  <div class="actions"><button class="secondary" id="ref-parse">解析 ABC</button></div>
+                </div>
+              </div>
+              <p class="hint">说明：原伴奏模式需要先拿到原曲的「人声旋律」才能保住旋律；SheetSage2 会从原曲音频转出 ABC。纯伴奏音频通常没有人声旋律，不能作为旋律源。</p>
+            </div>
+            <div class="subblock"><h3>基础设定</h3>
+              <div class="form-grid">
+                <label class="field"><span data-i18n="label.title">作品名</span><input id="title" type="text" value="鲸落之前" /></label>
+                <label class="field"><span data-i18n="label.style">风格</span><select id="style"></select></label>
+                <label class="field"><span data-i18n="label.mood">情绪</span><input id="mood" type="text" value="温柔" /></label>
+                <label class="field"><span data-i18n="label.key">调性</span><select id="key-select"></select></label>
+                <label class="field"><span data-i18n="label.bpm">速度 BPM</span><input id="bpm" type="number" placeholder="Auto" min="50" max="220" /></label>
+                <label class="field"><span data-i18n="label.range">音域口径</span><select id="range-mode"><option value="comfort" data-i18n="opt.comfort">只用舒适区</option><option value="usable" data-i18n="opt.usable">放宽到可用区</option></select></label>
+              </div>
+              <div class="actions"><button class="primary" id="compose-btn" data-i18n="btn.compose">一键生成全部（旋律+歌词+编曲）</button><span class="hint" id="compose-msg"></span></div>
+            </div>
+          </div>
+
+          <div class="grid-2" id="compose-result" hidden>
+            <div class="card accent" id="part-melody">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 18V6M9 18V9M13 18V5M17 18V10M21 18v-5" stroke-linecap="round"/></svg><h2>① 作曲（旋律）</h2></div><span class="tag muted" id="melody-meta"></span></div>
+              <p class="hint" style="margin:0 0 10px">决定调性、速度、音域和每小节音符位。改旋律后，歌词预算与和弦要跟着检查。</p>
+              <div class="form-grid">
+                <label class="field"><span>旋律种子</span><input id="melody-seed" type="number" value="42" /></label>
+                <label class="field"><span>音域口径</span><select id="melody-range"><option value="comfort">只用舒适区</option><option value="usable">放宽到可用区</option></select></label>
+              </div>
+              <div class="actions"><button class="secondary" id="regen-melody">重新作曲</button><span class="hint" id="melody-msg"></span></div>
+              <div class="subblock"><h3>旋律 ABC</h3><pre class="code" id="abc-out"></pre></div>
+            </div>
+            <div class="card glow" id="part-lyrics">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5h14M5 10h14M5 15h9M5 20h12" stroke-linecap="round"/></svg><h2>② 作词</h2></div><span class="tag muted" id="lyrics-status">75%–105%</span></div>
+              <p class="hint" style="margin:0 0 10px">按每段音符位自动填词并对账；可手动改，改完点「检查音节预算」。原伴奏模式下按原曲旋律对账。</p>
+              <div class="form-grid">
+                <label class="field"><span>歌词情绪</span><select id="lyric-mood"><option>温柔</option><option>开心</option><option>难过</option><option>燃</option><option>夜晚</option><option>安静</option></select></label>
+                <label class="field"><span>作词种子</span><input id="lyric-seed" type="number" value="7" /></label>
+              </div>
+              <div class="actions"><button class="secondary" id="regen-lyrics">重新作词</button><button class="secondary" id="check-btn" data-i18n="btn.check">检查音节预算</button></div>
+              <textarea id="lyrics" spellcheck="false"></textarea>
+              <div id="budget-out" class="budget"></div>
+            </div>
+            <div class="card accent" id="part-arrangement">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18V9l5 4 5-9 6 14" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>③ 编曲</h2></div><span class="tag muted" id="arrangement-status">待生成</span></div>
+              <p class="hint" style="margin:0 0 10px">决定风格、和弦进行、分轨与混音提示；不改变旋律与歌词。</p>
+              <div class="form-grid"><label class="field"><span>编曲风格</span><select id="arr-style"></select></label></div>
+              <div class="actions"><button class="secondary" id="regen-arrangement">重新编曲</button><span class="hint" id="arrangement-msg"></span></div>
+              <div class="subblock"><h3>和弦进行</h3><div class="chords" id="chords"></div></div>
+              <div class="subblock"><h3>分轨与混音</h3><div id="tracks"></div></div>
+            </div>
+            <div class="card glow" id="part-vocals">
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 4-6 7-6s5.5 2 7 6" stroke-linecap="round"/></svg><h2>④ 演唱</h2></div><span class="tag muted" id="vocals-status">待生成</span></div>
+              <p class="hint" style="margin:0 0 10px">用旋律 + 歌词 + 你的声域约束生成演唱工作流；不改变词曲编本身。</p>
+              <div class="actions"><button class="primary" id="regen-vocals">重新生成演唱</button><button class="secondary" id="build-wf-btn" data-i18n="btn.workflow">构造 YuE2 工作流</button></div>
+              <div id="wf-out" class="budget"></div>
+            </div>
+          </div>
+          <div class="card tint" id="variants-card" hidden>
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M4 7l4-3v6L4 7ZM20 17l-4 3v-6l4 3Z" stroke-linejoin="round"/></svg><h2 data-i18n="card.variants">原样 vs 优化 · 双方案对照</h2></div><span class="tag ok" id="variants-tag"></span></div>
+            <div class="grid-2"><div class="var-card" id="var-as-is"></div><div class="var-card optimized" id="var-optimized"></div></div>
+            <div class="verdict" id="var-verdict"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 克隆与导出 -->
+      <section class="panel" id="step-clone">
+        <div class="card tint">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 4-6 7-6s5.5 2 7 6" stroke-linecap="round"/></svg><h2 data-i18n="card.clone">歌手克隆与声域引导</h2></div><span class="tag muted">Local first</span></div>
+          <div class="grid-2">
+            <div>
+              <label class="field"><span data-i18n="label.speaker">预设声线（本地 Spark-TTS）</span><select id="speaker">
+                <option value="婷婷哼唱">婷婷哼唱</option><option value="婷婷">婷婷</option>
+                <option value="明文">明文</option><option value="婷婷RAP">婷婷RAP</option>
+                <option value="撒娇小美">撒娇小美</option>
+              </select></label>
+              <label class="field"><span data-i18n="label.refaudio">参考音频（可选）</span><input id="ref-audio" type="file" accept="audio/*" /></label>
+              <label class="field"><span data-i18n="label.reftext">参考音频里说的原话</span><input id="ref-text" type="text" placeholder="例如：今天天气不错" /></label>
+              <label class="field"><span data-i18n="label.clonetext">想让TA念/唱的话</span><input id="clone-text" type="text" value="灯火落在海面上，我把名字轻轻唱出来。" /></label>
+              <label class="check"><input type="checkbox" id="allow-partner" /><span data-i18n="hint.partner">我确认要启用云端克隆节点</span></label>
+              <div class="actions"><button class="secondary" id="clone-btn" data-i18n="btn.clone">生成声域约束与克隆方案</button></div>
+            </div>
+            <div class="prompt-box"><h3 data-i18n="card.keys">Vocal Constraint</h3><pre id="clone-prompt">Spark-TTS local · comfort-zone guided</pre></div>
+          </div>
+        </div>
+        <div class="card glow">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h11M4 18h14" stroke-linecap="round"/></svg><h2 data-i18n="card.align">歌词精对齐（Whisper + SongLRC）</h2></div><span class="tag muted" id="lyric-status">…</span></div>
+          <div class="grid-2">
+            <div>
+              <label class="field"><span data-i18n="label.alignaudio">音频路径</span><input id="align-audio" type="text" placeholder="音频文件绝对路径" /></label>
+              <label class="field"><span data-i18n="label.alignmodel">转写模型</span><select id="align-model"><option value="small" data-i18n="opt.small">small</option><option value="medium" data-i18n="opt.medium">medium</option></select></label>
+              <label class="field"><span data-i18n="label.alignlyrics">已知歌词</span><textarea id="align-lyrics" style="min-height:130px" placeholder="[Verse]&#10;..."></textarea></label>
+              <div class="actions"><button class="primary" id="align-btn" data-i18n="btn.align">转写并对齐出 LRC</button><button class="secondary" id="songlrc-wf-btn" data-i18n="btn.songlrc">构造 Comfy SongLRC 工作流</button></div>
+            </div>
+            <div class="prompt-box"><h3>LRC</h3><pre id="align-out" data-i18n="hint.align">Whisper 出词级时间戳</pre></div>
+          </div>
+        </div>
+        <div class="card accent">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v12m0 0-4-4m4 4 4-4M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="card.export">导出主流软件可用工程包</h2></div><span class="tag muted">DAW / Score / LRC</span></div>
+          <div class="grid-2">
+            <div>
+              <label class="field"><span data-i18n="label.title">作品名</span><input id="export-title" type="text" value="鲸落之前" /></label>
+              <label class="field"><span data-i18n="label.exportaudio">成品音频路径</span><input id="export-audio" type="text" placeholder="" /></label>
+              <div class="field"><span data-i18n="label.formats">音频格式</span>
+                <div class="check" style="gap:16px">
+                  <label><input type="checkbox" class="fmt" value="wav" checked /> WAV</label>
+                  <label><input type="checkbox" class="fmt" value="flac" checked /> FLAC</label>
+                  <label><input type="checkbox" class="fmt" value="mp3" checked /> MP3</label>
+                  <label><input type="checkbox" class="fmt" value="ogg" /> OGG</label>
+                  <label><input type="checkbox" class="fmt" value="m4a" /> M4A</label>
+                </div>
+              </div>
+              <div class="actions"><button class="primary" id="export-btn" data-i18n="btn.export">生成工程包（ZIP）</button></div>
+            </div>
+            <div class="prompt-box"><h3>Import Guide</h3><pre id="export-out" data-i18n="hint.export">多轨 MIDI / MusicXML ...</pre></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="card.capabilities">本机生成能力</h2></div><span class="tag muted" data-i18n="tag.readonly">只读探测</span></div>
+          <div id="cap-list" class="caps"></div>
+        </div>
+      </section>
+      <!-- 05 资产库 -->
+      <section class="panel" id="step-library">
+        <div class="grid-2">
+          <div class="card accent">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 4-6 7-6s5.5 2 7 6" stroke-linecap="round"/></svg><h2 data-i18n="lib.profiles">歌手档案</h2></div><span class="tag muted" id="lib-profile-count"></span></div>
+            <div id="lib-profiles"></div>
+          </div>
+          <div class="card glow">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 16V6l14-3v16L5 16Z"/><circle cx="9" cy="17" r="2"/><circle cx="18" cy="15" r="2"/></svg><h2 data-i18n="lib.songs">已生成作品</h2></div><span class="tag muted" id="lib-song-count"></span></div>
+            <div id="lib-songs"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M14 3v5h5" stroke-linejoin="round"/></svg><h2 data-i18n="lib.reports">报告与存档</h2></div></div>
+          <div id="lib-reports" class="chords"></div>
+        </div>
+      </section>
+      <!-- 06 设置：运行环境与双 Agent -->
+      <section class="panel" id="step-settings">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5" stroke-linecap="round"/></svg><h2 data-i18n="settings.env">运行环境与按需下载</h2></div><button class="secondary" id="setup-refresh" data-i18n="btn.refresh">重新检测</button></div>
+          <div id="setup-list" class="advice-list"></div>
+          <p class="hint" id="setup-note"></p>
+        </div>
+        <div class="card tint glow" id="lan-card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4" stroke-linecap="round"/></svg><h2>局域网访问（手机 / 平板）</h2></div><span class="tag muted" id="lan-tag">检测中…</span></div>
+          <div class="grid-2">
+            <div>
+              <p class="hint" style="margin:0 0 12px">开启后，同一个 Wi‑Fi 下的手机或平板用浏览器打开下面的地址，就能用移动版界面：采样、看报告、练声、浏览资产与下载工程包。</p>
+              <div class="actions"><button class="primary" id="lan-toggle">开启局域网访问</button></div>
+              <div id="lan-urls" style="margin-top:14px"></div>
+              <p class="hint" id="lan-warning" style="color:var(--amber)"></p>
+            </div>
+            <div class="prompt-box"><h3>怎么用</h3><pre id="lan-note">1. 点左侧「开启局域网访问」。
+2. 手机连同一个 Wi‑Fi，浏览器输入列出的地址（如 http://192.168.1.20:8768）。
+3. 第一次打不开：在 Windows 防火墙弹窗里点「允许」，或手动放行该端口。
+4. 用完点「关闭局域网访问」。
+
+安全提示：局域网访问没有密码，同一网络里的设备都能打开；只在可信网络开启。</pre></div>
+          </div>
+        </div>
+        <div class="card tint glow" id="llm-card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" stroke-linejoin="round"/><path d="M19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z" stroke-linejoin="round"/></svg><h2>大模型（作词 / 创意增强，可选）</h2></div><span class="tag muted" id="llm-tag">未启用</span></div>
+          <p class="hint" style="margin:0 0 14px">不配置也能用（离线模板作词）。想提升作词文采，可以选择下面两种方式之一：<strong>本地 Qwen</strong>（按你的设备推荐版本，按需下载）或 <strong>网络 API</strong>（OpenAI 兼容，填 base_url / model / key）。配置只保存在本机，不会进仓库。</p>
+          <div class="segmented" id="llm-mode">
+            <button data-llmmode="off">关闭</button>
+            <button data-llmmode="local">本地 Qwen</button>
+            <button data-llmmode="api">网络 API</button>
+          </div>
+          <p class="hint" id="llm-device"></p>
+          <div id="llm-local-panel" hidden>
+            <div class="subblock"><h3>设备推荐与本地模型</h3></div>
+            <div id="llm-models" class="advice-list"></div>
+            <div class="actions"><button class="secondary" id="llm-dl-runtime">下载 / 校验 llama.cpp 运行时</button><span class="hint" id="llm-runtime-status"></span></div>
+          </div>
+          <div id="llm-api-panel" hidden>
+            <div class="subblock"><h3>OpenAI 兼容 API 配置</h3></div>
+            <div class="form-grid">
+              <label class="field"><span>Base URL</span><input id="llm-base" type="text" placeholder="https://api.deepseek.com" /></label>
+              <label class="field"><span>模型名</span><input id="llm-model" type="text" placeholder="deepseek-chat" /></label>
+              <label class="field"><span>API Key（只存本机）</span><input id="llm-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+              <label class="field"><span>余额查询路径（可选）</span><input id="llm-balance-path" type="text" placeholder="/user/balance" /></label>
+              <label class="field"><span>温度</span><input id="llm-temp" type="number" step="0.1" value="0.8" /></label>
+              <label class="field"><span>最大输出 tokens</span><input id="llm-max" type="number" value="1200" /></label>
+            </div>
+            <p class="hint" id="llm-key-hint"></p>
+          </div>
+          <div class="actions">
+            <button class="primary" id="llm-save">保存配置</button>
+            <button class="secondary" id="llm-test">测试连接</button>
+            <button class="secondary" id="llm-balance-refresh">刷新余额</button>
+          </div>
+          <div class="subblock"><h3>Token 用量与余额</h3>
+            <div class="metrics" style="margin-bottom:8px">
+              <div class="metric"><label>调用次数</label><strong id="llm-calls">0</strong></div>
+              <div class="metric"><label>输入 tokens</label><strong id="llm-pt">0</strong></div>
+              <div class="metric"><label>输出 tokens</label><strong id="llm-ct">0</strong></div>
+              <div class="metric"><label>总 tokens</label><strong id="llm-tt">0</strong></div>
+            </div>
+            <div id="llm-balance" class="verdict" style="margin-top:8px">尚未查询余额</div>
+            <p class="hint">Token 用量按每次调用记录在本机（settings/llm_usage.json）；余额仅在服务商提供余额接口时显示（如 DeepSeek 的 /user/balance），否则只显示 token 用量。</p>
+          </div>
+          <div id="llm-test-out" class="hint"></div>
+        </div>
+        <div class="grid-2 desktop-only">
+          <div class="card">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16M4 16h10" stroke-linecap="round"/><circle cx="18" cy="16" r="3"/></svg><h2 data-i18n="settings.sampling_agent">采样引导 Agent</h2></div><span class="tag muted">Sampling</span></div>
+            <label class="field"><span>默认档位</span><select id="ag_s_mode"><option value="simple">简单采样</option><option value="deep">深度采样</option></select></label>
+            <label class="field"><span>引导语气</span><select id="ag_s_tone"><option value="gentle">温柔鼓励</option><option value="professional">专业规范</option><option value="brief">极简不啰嗦</option></select></label>
+            <label class="field"><span>引导语言</span><select id="ag_s_lang"><option value="zh">中文</option><option value="en">English</option></select></label>
+            <label class="check"><input type="checkbox" id="ag_s_gap" /><span>静音间隔自动分段提示</span></label>
+            <div class="subblock"><h3>自定义某一步的引导文案（可选）</h3>
+              <label class="field"><span>步骤</span><select id="ag_s_step"></select></label>
+              <label class="field"><span>标题覆盖</span><input id="ag_s_title" type="text" placeholder="留空则使用默认标题" /></label>
+              <label class="field"><span>提示覆盖</span><input id="ag_s_hint" type="text" placeholder="留空则使用默认提示" /></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18V9l5 4 5-9 6 14" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="settings.analysis_agent">报告分析 Agent</h2></div><span class="tag ok">Active</span></div>
+            <div class="form-grid">
+              <label class="field"><span>基频算法</span><select id="ag_a_algo"><option value="yin">YIN（本地纯 numpy）</option><option value="pyin" disabled>pYIN（需按需安装）</option><option value="crepe" disabled>CREPE（需按需安装）</option></select></label>
+              <label class="field"><span>最低频率 Hz</span><input id="ag_a_fmin" type="number" value="60" /></label>
+              <label class="field"><span>最高频率 Hz</span><input id="ag_a_fmax" type="number" value="1100" /></label>
+              <label class="field"><span>YIN 阈值</span><input id="ag_a_yth" type="number" step="0.01" value="0.15" /></label>
+              <label class="field"><span>置信度门槛</span><input id="ag_a_conf" type="number" step="0.05" value="0.6" /></label>
+              <label class="field"><span>换声点搜索半音</span><input id="ag_a_psearch" type="number" value="5" /></label>
+              <label class="field"><span>舒适区下分位</span><input id="ag_a_lo" type="number" step="0.01" value="0.08" /></label>
+              <label class="field"><span>舒适区上分位</span><input id="ag_a_hi" type="number" step="0.01" value="0.88" /></label>
+              <label class="field"><span>换声点敏感度</span><input id="ag_a_psens" type="number" step="0.1" value="1.0" /></label>
+            </div>
+            <label class="check"><input type="checkbox" id="ag_a_timbre" checked /><span>深度采样时提取音色与音高轨迹</span></label>
+          </div>
+        </div>
+        <div class="card desktop-only">
+          <div class="actions"><button class="primary" id="agent-save" data-i18n="btn.save_agents">保存 Agent 配置并生效</button><button class="secondary" id="agent-reset">恢复默认</button><span class="hint" id="agent-msg"></span></div>
+        </div>
+      </section>
+      <div class="mobile-hint mobile-only" id="mobile-hint"></div>
+    </main>
+
+    <nav class="mobile-nav mobile-only" id="mobile-nav">
+      <button data-step="sample"><span>◉</span><em data-i18n="nav.practice">练声</em></button>
+      <button data-step="report"><span>▤</span><em data-i18n="nav.report">报告</em></button>
+      <button data-step="library"><span>▦</span><em data-i18n="nav.library">资产</em></button>
+      <button id="mobile-more-btn"><span>⋯</span><em data-i18n="nav.more">更多</em></button>
+    </nav>
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <div class="drawer-sheet">
+        <div class="card-head"><h2 data-i18n="nav.more">更多</h2><button class="ghost" id="drawer-close">✕</button></div>
+        <p class="hint" id="drawer-hint"></p>
+        <div class="chords" id="drawer-links">
+          <button class="secondary" data-step="create" data-i18n="nav.create">词曲编</button>
+          <button class="secondary" data-step="clone" data-i18n="nav.clone">克隆与导出</button>
+          <button class="secondary" data-step="settings" data-i18n="nav.settings">设置</button>
+          <button class="secondary" id="switch-desktop" data-i18n="settings.switch_desktop">切换到完整桌面视图</button>
+        </div>
+      </div>
+    </div>
+
+    <footer><span data-i18n="foot.privacy">本地运行，声纹档案只存在这台机器</span> · <span id="foot-profiles"></span> · <span id="app-version"></span></footer>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

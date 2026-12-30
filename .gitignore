@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# 本地模型与缓存（体积大，不入库）
+.cache/
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.bin
+*.gguf
+
+# 运行期个人数据：档案、录音、作品、设置、报告、训练记录
+content/
+drafts/
+memory/
+trash/
+
+# 桌面端构建产物与依赖缓存
+dist/
+desktop/node_modules/
+
+# 临时与日志
+*.log
+.env
+.env.*
+!.env.example
+Thumbs.db
+.DS_Store

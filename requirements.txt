@@ -1,0 +1,9 @@
+# 声域工坊核心依赖（分析核心只需 numpy + soundfile）
+numpy>=1.24
+soundfile>=0.12
+# 歌词转写与对齐（复用本机 faster-whisper 与 pypinyin）
+faster-whisper>=1.0
+pypinyin>=0.50
+torch>=2.0
+torchaudio>=2.0
+# 可选增强：pip install -r requirements-optional.txt
