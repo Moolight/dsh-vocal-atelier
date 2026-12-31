@@ -13,7 +13,7 @@
 · 支持原伴奏改词、可选本地 Qwen 或 API
 · 导出多轨 MIDI / MusicXML / LRC / WAV·FLAC·MP3
 项目页：https://github.com/Moolight/dsh-vocal-atelier
-发布页（v1.4.0 桌面版）：https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.4.0
+发布页（v1.4.0 桌面版）：https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.5.0
 
 ## 版本 C · QQ空间（稍长）
 分享一个自己写的小项目：**声域工坊 · Vocal Atelier**（开源）。
@@ -25,7 +25,7 @@
 4️⃣ 可选大模型：按设备下载本地 Qwen，或填 OpenAI 兼容 API Key；用量和余额直接显示。
 5️⃣ 导出：多轨 MIDI、MusicXML、LRC/SRT、WAV/FLAC/MP3、Reaper 工程包。
 仓库（只公开代码，不含任何个人数据/录音/模型）：https://github.com/Moolight/dsh-vocal-atelier
-桌面版 v1.4.0 下载：https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.4.0/VocalAtelier-1.4.0-win-x64.zip
+桌面版 v1.4.0 下载：https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.5.0/VocalAtelier-1.5.0-win-x64.zip
 
 ## 配图与二维码
 - 朋友圈海报：`share/poster_moments_1080x1440.png`
@@ -36,8 +36,8 @@
 
 ## 链接
 - 开源仓库：https://github.com/Moolight/dsh-vocal-atelier
-- 发布页：https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.4.0
-- 桌面版直链：https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.4.0/VocalAtelier-1.4.0-win-x64.zip
+- 发布页：https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.5.0
+- 桌面版直链：https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.5.0/VocalAtelier-1.5.0-win-x64.zip
 
 ## 有限开源说明（发之前可看一眼）
 - 公开：程序源码、文档、构建脚本与使用说明。

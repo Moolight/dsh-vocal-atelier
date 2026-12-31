@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.analysis.session import build_profile, get_protocol  # noqa: E402
+from backend.analysis.chart_data import get_chart_data  # noqa: E402
+from backend.analysis import realtime as realtime_service  # noqa: E402
 from backend.agent_config import DEFAULT_AGENTS, load_agent_config, save_agent_config  # noqa: E402
 from backend.setup import check_environment, install_component, offline_capability  # noqa: E402
 from backend import llm as llm_service  # noqa: E402
@@ -161,6 +163,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._send({"config": load_agent_config(), "defaults": DEFAULT_AGENTS})
             elif route == "/api/library":
                 self._send(list_assets())
+            elif route == "/api/chart/data":
+                singer = qs.get("singer", [""])[0]
+                if not singer:
+                    self._send({"error": "缺少 singer"}, 400)
+                    return
+                self._send(get_chart_data(singer,
+                                          start=float(qs.get("start", ["0"])[0]),
+                                          span=float(qs.get("span", ["30"])[0])))
+            elif route == "/api/realtime/status":
+                self._send(realtime_service.status(qs.get("sid", [""])[0]))
             elif route == "/api/library/load":
                 kind = qs.get("kind", ["profile"])[0]
                 name = qs.get("name", [""])[0]
@@ -444,6 +456,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._send({"ok": True, "reply": reply, "balance": bal, "status": llm_service.status()})
                 except Exception as exc:  # noqa: BLE001
                     self._send({"ok": False, "error": str(exc)}, 400)
+            elif route == "/api/realtime/start":
+                self._send(realtime_service.start(body.get("singer")))
+            elif route == "/api/realtime/feed":
+                self._send(realtime_service.feed(body.get("sid") or "", body.get("pcm_b64") or "",
+                                                 int(body.get("sr") or 16000)))
+            elif route == "/api/realtime/stop":
+                self._send(realtime_service.stop(body.get("sid") or ""))
             elif route == "/api/agent/config":
                 self._send({"ok": True, "config": save_agent_config(body.get("config") or {})})
             elif route == "/api/training/evaluate":

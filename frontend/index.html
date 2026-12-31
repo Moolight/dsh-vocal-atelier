@@ -149,9 +149,31 @@
               <div id="keys"></div>
             </div>
             <div class="card glow">
-              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 16l5-6 4 4 4-8 5 6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="card.curve">音高轨迹</h2></div><span class="tag muted" id="curve-note"></span></div>
-              <canvas id="curve" height="190"></canvas>
+              <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10l4 3 4-8 4 12" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>窗口概览</h2></div><span class="tag muted" id="curve-note"></span></div>
+              <div id="window-stats" class="var-stats" style="margin:0"></div>
             </div>
+          </div>
+          <div class="card glow">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 16l5-6 4 4 4-8 5 6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 data-i18n="card.curve">音高轨迹 · 时间轴</h2></div>
+              <div class="segmented" id="chart-span"><button data-span="all" class="active">全曲</button><button data-span="60">60s</button><button data-span="30">30s</button><button data-span="10">10s</button></div>
+            </div>
+            <canvas id="curve" height="210" class="chart-fade"></canvas>
+            <div class="timeline">
+              <canvas id="chart-mini" height="44"></canvas>
+              <input type="range" id="chart-slider" min="0" max="1000" value="0" />
+              <div class="timeline-meta"><span id="chart-window" class="mono">—</span><span id="chart-status" class="tag muted">就绪</span></div>
+            </div>
+          </div>
+          <div class="card tint" id="realtime-card">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M6 6a8 8 0 0 0 0 12M18 6a8 8 0 0 1 0 12" stroke-linecap="round"/></svg><h2>实时演唱分析</h2></div><span class="tag muted">帧采集 · 100ms 聚合 · 乐句提示</span></div>
+            <p class="hint" style="margin:0 0 12px">不用等整段录完：边唱边看当前音高与偏差，每约 4 秒或换气时给一句可执行的矫正提示。数据只实时处理，不上传。</p>
+            <div class="rt-head">
+              <div class="rt-note" id="rt-note">—</div>
+              <div class="rt-info"><div id="rt-hint">点击「开始实时分析」并允许麦克风</div><div id="rt-meta" class="mono"></div></div>
+              <button class="primary" id="rt-btn">开始实时分析</button>
+            </div>
+            <canvas id="rt-canvas" height="150" class="chart-fade"></canvas>
+            <div id="rt-phrases" class="advice-list" style="margin-top:12px"></div>
           </div>
           <div class="card summary tint" id="summary"></div>
           <div class="card glow">

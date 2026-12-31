@@ -11,9 +11,9 @@ OUT = ROOT / "share"
 OUT.mkdir(exist_ok=True)
 
 REPO = "https://github.com/Moolight/dsh-vocal-atelier"
-RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.4.0"
-DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.4.0/VocalAtelier-1.4.0-win-x64.zip"
-VERSION = "v1.4.0"
+RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.5.0"
+DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.5.0/VocalAtelier-1.5.0-win-x64.zip"
+VERSION = "v1.5.0"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 FONT_REG = r"C:\Windows\Fonts\msyh.ttc"
@@ -97,12 +97,15 @@ def make_poster(size: tuple[int, int], qr_repo: Path, qr_release: Path, name: st
         ("声域报告", "半音热力图、换声点、推荐调性与移调建议"),
         ("分部件词曲编", "作曲 / 作词 / 编曲 / 演唱独立重生成，支持原伴奏改词"),
         ("可选大模型", "本地 Qwen 按设备下载，或接 OpenAI 兼容 API；带 token 用量与余额"),
+        ("时间轴与实时分析", "按时间窗渐进加载；边唱边纠，100ms 即时反馈"),
         ("可唱、可导出", "多轨 MIDI / MusicXML / LRC / SRT / WAV·FLAC·MP3 / Reaper 工程"),
     ]
     card_w = W - pad * 2
     card_h = 92 if H > 1200 else 78
     gap = 14 if H > 1200 else 10
     for title, desc in feats:
+        if H < 1200 and title == "可唱、可导出":
+            continue  # 方图空间有限，合并展示到上一张描述
         rounded(d, [pad, y, pad + card_w, y + card_h], 16, (20, 36, 54, 190), (52, 86, 112, 180), 1)
         d.text((pad + 24, y + 14), title, font=font(25 if H > 1200 else 22, True), fill="#9be6f7")
         d.text((pad + 24, y + 48 if H > 1200 else y + 42), desc, font=font(18 if H > 1200 else 16), fill="#a9c1d6")
@@ -132,7 +135,6 @@ def make_poster(size: tuple[int, int], qr_repo: Path, qr_release: Path, name: st
     d.text((tx, qy + 82), "dsh-vocal-atelier", font=font(17 if H > 1200 else 14), fill="#9db8cd")
     d.text((tx, qy + 118), "Windows x64 · 桌面端 " + VERSION, font=font(17 if H > 1200 else 14), fill="#7fe0f2")
     d.text((tx, qy + 144), "发布页可下载干净版 ZIP", font=font(16 if H > 1200 else 13), fill="#9db8cd")
-    d.text((pad, H - pad - 4), "开源仓库：github.com/Moolight/dsh-vocal-atelier", font=font(15), fill="#6f8ca5")
     img.convert("RGB").save(OUT / name, quality=95)
     return OUT / name
 

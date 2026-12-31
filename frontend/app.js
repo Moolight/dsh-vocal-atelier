@@ -172,9 +172,7 @@ function renderReport(profile) {
   $('#key-select').innerHTML = `<option value="">${t('opt.autokeys')}</option>`
     + (a.recommended_keys || []).map((k) => `<option value="${esc(k.key)}">${esc(k.key)}</option>`).join('');
   drawHeatmap(a);
-  const curve = a.timbre && a.timbre.pitch_curve;
-  $('#curve-note').textContent = curve && curve.length ? `${curve.length} pts` : (vaLang === 'en' ? 'deep mode only' : '简单采样不含轨迹');
-  drawCurve(curve, a.comfortable_midi);
+  initChart(profile);
 }
 function drawHeatmap(a) {
   const cv = $('#heatmap'); if (!cv || !cv.clientWidth) return;
@@ -217,33 +215,248 @@ function drawHeatmap(a) {
     ctx.fillText(`${vaLang === 'en' ? 'Break' : '换声点'} ${a.passaggio.name}`, Math.min(x + 4, w - 92), 18);
   }
 }
-function drawCurve(curve, range) {
-  const cv = $('#curve'); if (!cv || !cv.clientWidth) return;
-  const dpr = window.devicePixelRatio || 1;
-  const w = cv.clientWidth, h = 190;
-  cv.width = w * dpr; cv.height = h * dpr;
-  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+/* 分层图表 + 时间轴 + 渐进加载 */
+const chartState = { singer: null, span: 30, start: 0, duration: 0, data: null, cache: {}, timer: null, reqId: 0, bound: false };
+function fmtTime(s) { const m = Math.floor(s / 60), x = Math.floor(s % 60); return `${m}:${String(x).padStart(2, '0')}`; }
+function setupCanvas(cv, h) {
+  if (!cv || !cv.clientWidth) return null;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const accent = cssVar('--accent') || '#6cc7e8', muted = cssVar('--muted') || '#8299b1';
-  if (!curve || !curve.length) {
-    ctx.fillStyle = muted; ctx.font = '12px sans-serif';
-    ctx.fillText(vaLang === 'en' ? 'Available after deep sampling' : '做完深度采样后这里会显示逐帧音高轨迹', 20, h / 2);
+  return { ctx, w, h };
+}
+function bindChartControls() {
+  if (chartState.bound) return;
+  chartState.bound = true;
+  document.querySelectorAll('#chart-span button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('#chart-span button').forEach((x) => x.classList.toggle('active', x === b));
+      const v = b.dataset.span;
+      chartState.span = v === 'all' ? chartState.duration : Math.min(Number(v), chartState.duration);
+      chartState.start = Math.min(chartState.start, Math.max(0, chartState.duration - chartState.span));
+      loadChartWindow();
+    };
+  });
+  const slide = $('#chart-slider');
+  if (slide) slide.oninput = () => {
+    const ratio = Number(slide.value) / 1000;
+    chartState.start = ratio * Math.max(0, chartState.duration - chartState.span);
+    clearTimeout(chartState.timer);
+    chartState.timer = setTimeout(loadChartWindow, 90);
+  };
+  const mini = $('#chart-mini');
+  if (mini) {
+    const pick = (e) => {
+      if (!chartState.data) return;
+      const r = mini.getBoundingClientRect(), ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      chartState.start = Math.max(0, Math.min(chartState.duration - chartState.span,
+        ratio * chartState.duration - chartState.span / 2));
+      syncSlider(); loadChartWindow();
+    };
+    mini.onpointerdown = (e) => { mini.setPointerCapture(e.pointerId); pick(e); };
+    mini.onpointermove = (e) => { if (e.buttons === 1) pick(e); };
+  }
+}
+function syncSlider() {
+  const maxStart = Math.max(0.001, chartState.duration - chartState.span);
+  const s = $('#chart-slider'); if (s) s.value = String(Math.round(chartState.start / maxStart * 1000));
+}
+function initChart(profile) {
+  const a = profile.analysis;
+  const curve = (a.timbre && a.timbre.pitch_curve) || [];
+  const hasCurve = curve.length > 0;
+  $('#curve-note').textContent = hasCurve ? `${curve.length} 原始点 → 分层加载` : (vaLang === 'en' ? 'deep mode only' : '简单采样不含轨迹');
+  $('#window-stats').innerHTML = hasCurve ? '<div class="hint">正在按需加载窗口…</div>' : '<div class="hint">做完深度采样后可看时间轴轨迹</div>';
+  if (!hasCurve) { const c = $('#curve'); if (c) { const s = setupCanvas(c, 210); if (s) { s.ctx.fillStyle = cssVar('--muted'); s.ctx.font = '12px sans-serif'; s.ctx.fillText('做完深度采样后这里会显示逐帧音高轨迹', 20, s.h / 2); } } return; }
+  chartState.singer = profile.singer || state.singer;
+  chartState.duration = Number(a.duration_sec) || curve[curve.length - 1].t || 1;
+  chartState.span = Math.min(30, chartState.duration);
+  chartState.start = 0;
+  chartState.cache = {};
+  bindChartControls();
+  document.querySelectorAll('#chart-span button').forEach((b) => b.classList.toggle('active', b.dataset.span === (chartState.span >= chartState.duration ? 'all' : b.dataset.span === '30' ? '30' : '')));
+  syncSlider();
+  loadChartWindow();
+}
+function chartKey(start, span) { return `${chartState.singer}|${start.toFixed(2)}|${span.toFixed(2)}`; }
+function loadChartWindow() {
+  if (!chartState.singer) return;
+  const start = Math.round(chartState.start * 10) / 10, span = Math.round(chartState.span * 10) / 10;
+  const key = chartKey(start, span);
+  const cv = $('#curve');
+  const req = ++chartState.reqId;
+  if (chartState.cache[key]) {
+    chartState.data = chartState.cache[key];
+    drawChartLayered(chartState.data);
     return;
   }
-  const tMax = Math.max(1, curve[curve.length - 1].t);
-  const yLo = range[0] - 6, yHi = range[1] + 6, pad = 18;
-  const Y = (m) => h - pad - (m - yLo) / (yHi - yLo) * (h - pad * 2);
-  ctx.fillStyle = 'rgba(111,211,168,.08)';
-  ctx.fillRect(0, Y(range[1]), w, Y(range[0]) - Y(range[1]));
-  ctx.strokeStyle = accent; ctx.lineWidth = 1.4; ctx.beginPath();
-  curve.forEach((p, i) => {
-    const x = 12 + p.t / tMax * (w - 24), y = Math.max(6, Math.min(h - 6, Y(p.midi)));
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  if (cv) cv.classList.add('loading');
+  $('#chart-status').textContent = '加载中…'; $('#chart-status').className = 'tag warn';
+  const url = `/api/chart/data?singer=${encodeURIComponent(chartState.singer)}&start=${start}&span=${span}`;
+  api(url).then((d) => {
+    if (req !== chartState.reqId) return;
+    chartState.cache[key] = d;
+    chartState.data = d;
+    drawChartLayered(d);
+    if (cv) { cv.classList.remove('loading'); cv.classList.remove('chart-fade'); void cv.offsetWidth; cv.classList.add('chart-fade'); }
+    $('#chart-status').textContent = `已细化 · ${d.window_bucket}s`; $('#chart-status').className = 'tag ok';
+  }).catch((e) => {
+    if (req !== chartState.reqId) return;
+    $('#chart-status').textContent = '加载失败'; $('#chart-status').className = 'tag bad';
+    toast(e.message);
   });
-  ctx.stroke();
+}
+function drawChartLayered(data) {
+  const s = setupCanvas($('#curve'), 210); if (!s) return;
+  const { ctx, w, h } = s;
+  const accent = cssVar('--accent') || '#6cc7e8', muted = cssVar('--muted') || '#8299b1',
+        green = cssVar('--green') || '#6fd3a8', amber = cssVar('--amber') || '#f0bf75';
+  const [t0, t1] = data.window, [lo, hi] = data.range, [cLo, cHi] = data.comfortable_midi;
+  const pad = 24;
+  const X = (t) => pad + (t - t0) / Math.max(0.01, t1 - t0) * (w - pad * 2);
+  const Y = (m) => h - pad - (m - lo) / Math.max(1, hi - lo) * (h - pad * 2);
+  // 舒适区背景
+  ctx.fillStyle = 'rgba(111,211,168,.09)';
+  ctx.fillRect(pad, Y(cHi), w - pad * 2, Y(cLo) - Y(cHi));
+  ctx.strokeStyle = cssVar('--grid') || '#223349'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const x = pad + i * (w - pad * 2) / 4;
+    ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h - pad); ctx.stroke();
+    ctx.fillStyle = muted; ctx.font = '10px ui-monospace,monospace';
+    ctx.fillText(fmtTime(t0 + i * (t1 - t0) / 4), x - 14, h - 6);
+  }
+  if (data.passaggio !== null && data.passaggio >= lo && data.passaggio <= hi) {
+    ctx.strokeStyle = amber; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(pad, Y(data.passaggio)); ctx.lineTo(w - pad, Y(data.passaggio)); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = amber; ctx.font = '10px sans-serif';
+    ctx.fillText('换声点 ' + noteOf(Math.round(data.passaggio)), pad + 6, Y(data.passaggio) - 5);
+  }
+  const pts = data.points || [];
+  if (pts.length) {
+    // min/max 包络带
+    ctx.fillStyle = 'rgba(108,199,232,.18)'; ctx.beginPath();
+    pts.forEach((p, i) => { const x = X(p.t), y = Y(Math.min(hi, Math.max(lo, p.hi))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; ctx.lineTo(X(p.t), Y(Math.min(hi, Math.max(lo, p.lo)))); }
+    ctx.closePath(); ctx.fill();
+    // 中位线
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.beginPath();
+    pts.forEach((p, i) => { const x = X(p.t), y = Y(Math.min(hi, Math.max(lo, p.midi))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+    // 高置信度点
+    ctx.fillStyle = green;
+    pts.filter((p) => p.conf >= 0.75).forEach((p) => { ctx.fillRect(X(p.t) - 1, Y(Math.min(hi, Math.max(lo, p.midi))) - 1, 2, 2); });
+  }
   ctx.fillStyle = muted; ctx.font = '10px ui-monospace,monospace';
-  ctx.fillText(noteOf(Math.round(range[1])), 6, Y(range[1]) - 4);
-  ctx.fillText(noteOf(Math.round(range[0])), 6, Y(range[0]) + 12);
+  ctx.fillText(noteOf(Math.round(hi)), 4, Y(hi) + 4);
+  ctx.fillText(noteOf(Math.round(lo)), 4, Y(lo) + 4);
+  // 迷你时间轴
+  const sm = setupCanvas($('#chart-mini'), 44);
+  if (sm) {
+    const ov = data.overview || [], md = sm.w, mh = sm.h;
+    const mx = (t) => (t / data.duration) * md;
+    const my = (m) => mh - 4 - (m - lo) / Math.max(1, hi - lo) * (mh - 8);
+    sm.ctx.fillStyle = 'rgba(111,211,168,.10)';
+    sm.ctx.fillRect(0, my(cHi), md, my(cLo) - my(cHi));
+    sm.ctx.strokeStyle = accent; sm.ctx.lineWidth = 1; sm.ctx.beginPath();
+    ov.forEach((p, i) => { const x = mx(p.t), y = my(Math.min(hi, Math.max(lo, p.midi))); i ? sm.ctx.lineTo(x, y) : sm.ctx.moveTo(x, y); });
+    sm.ctx.stroke();
+    sm.ctx.strokeStyle = amber; sm.ctx.lineWidth = 2;
+    sm.ctx.strokeRect(mx(t0), 1, Math.max(4, mx(t1) - mx(t0)), mh - 2);
+  }
+  $('#chart-window').textContent = `${fmtTime(t0)} – ${fmtTime(t1)} / ${fmtTime(data.duration)}`;
+  const ws = data.window_stats;
+  $('#window-stats').innerHTML = ws
+    ? `<div class="var-stat"><label>窗口主音</label><strong>${esc(ws.median_note)}</strong></div>
+       <div class="var-stat"><label>舒适区占比</label><strong>${Math.round(ws.in_comfort_ratio * 100)}%</strong></div>
+       <div class="var-stat"><label>音域跨度</label><strong>${ws.spread_semitones}</strong></div>
+       <div class="var-stat"><label>显示点数</label><strong>${ws.points}</strong></div>`
+    : '<div class="hint">当前窗口暂无有效人声，拖动时间轴查看其它段落</div>';
+  syncSlider();
+}
+
+/* 实时演唱分析：帧采集 → 100ms 聚合 → 乐句提示 */
+const rtState = { active: false, sid: null, ctx: null, node: null, stream: null, buf: [], last: 0, phrases: [] };
+function f32ToPcm16(arr) {
+  const out = new Int16Array(arr.length);
+  for (let i = 0; i < arr.length; i++) out[i] = Math.max(-32767, Math.min(32767, Math.round(arr[i] * 32767)));
+  const bytes = new Uint8Array(out.buffer);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(bin);
+}
+async function rtPush() {
+  if (!rtState.active || !rtState.sid || rtState.buf.length < 8000) return;
+  const chunk = Float32Array.from(rtState.buf.splice(0));
+  try {
+    const snap = await api('/api/realtime/feed', { sid: rtState.sid, pcm_b64: f32ToPcm16(chunk), sr: 22050 });
+    rtRender(snap);
+  } catch (e) { /* 实时偶发失败不打断录音 */ }
+}
+function rtRender(snap) {
+  const cur = snap.current;
+  $('#rt-note').textContent = cur ? cur.note : '—';
+  $('#rt-hint').textContent = cur ? cur.hint : '还没听到稳定人声，靠近麦克风再唱';
+  $('#rt-meta').textContent = `${snap.elapsed.toFixed(1)}s · ${cur ? cur.hz + ' Hz · 置信 ' + cur.conf : '等待'} · ${snap.granularity.aggregate}`;
+  const cv = $('#rt-canvas'), s = setupCanvas(cv, 150);
+  if (s) {
+    const { ctx, w, h } = s, pts = snap.buckets || [], accent = cssVar('--accent'),
+          muted = cssVar('--muted'), green = cssVar('--green');
+    const [lo, hi] = snap.comfortable, yLo = lo - 8, yHi = hi + 8;
+    const tMax = Math.max(20, snap.elapsed);
+    const X = (t) => (t / tMax) * w, Y = (m) => h - 10 - (m - yLo) / (yHi - yLo) * (h - 20);
+    ctx.fillStyle = 'rgba(111,211,168,.10)'; ctx.fillRect(0, Y(hi), w, Y(lo) - Y(hi));
+    if (pts.length) {
+      ctx.strokeStyle = accent; ctx.lineWidth = 1.5; ctx.beginPath();
+      pts.forEach((p, i) => { const x = X(p.t), y = Y(Math.min(yHi, Math.max(yLo, p.midi))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+      const last = pts[pts.length - 1];
+      ctx.fillStyle = last.midi >= lo && last.midi <= hi ? green : cssVar('--amber');
+      ctx.beginPath(); ctx.arc(X(last.t), Y(Math.min(yHi, Math.max(yLo, last.midi))), 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = muted; ctx.font = '10px ui-monospace,monospace';
+    ctx.fillText(noteOf(Math.round(hi)), 4, Y(hi) + 4); ctx.fillText(noteOf(Math.round(lo)), 4, Y(lo) + 4);
+  }
+  const phrases = snap.phrases || [];
+  if (phrases.length !== rtState.phrases.length) {
+    rtState.phrases = phrases;
+    $('#rt-phrases').innerHTML = phrases.slice(-3).reverse().map((p) =>
+      `<div class="advice ${p.in_comfort_ratio >= 0.7 ? 'ok' : 'mid'}">
+        <div class="advice-head"><strong>${fmtTime(p.start)} – ${fmtTime(p.end)} · ${esc(p.median_note || '—')}</strong><span class="tag muted">${esc(p.reason)}</span></div>
+        <p>${esc(p.text)}</p></div>`).join('');
+  }
+}
+async function toggleRealtime() {
+  const btn = $('#rt-btn');
+  if (rtState.active) {
+    rtState.active = false; clearInterval(rtState.timer);
+    try { const snap = await api('/api/realtime/stop', { sid: rtState.sid }); rtRender(snap); } catch (e) { /* ignore */ }
+    if (rtState.node) rtState.node.disconnect();
+    if (rtState.stream) rtState.stream.getTracks().forEach((x) => x.stop());
+    if (rtState.ctx) rtState.ctx.close();
+    btn.textContent = '开始实时分析'; btn.className = 'primary';
+    return;
+  }
+  try {
+    const sess = await api('/api/realtime/start', { singer: state.singer });
+    rtState.sid = sess.id; rtState.phrases = []; rtState.buf = [];
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(1024, 1, 1);
+    node.onaudioprocess = (e) => {
+      if (!rtState.active) return;
+      rtState.buf.push(...e.inputBuffer.getChannelData(0));
+    };
+    src.connect(node); node.connect(ctx.destination);
+    Object.assign(rtState, { active: true, ctx, node, stream });
+    rtState.timer = setInterval(rtPush, 500);
+    btn.textContent = '停止实时分析'; btn.className = 'secondary';
+    toast('实时分析已开启，轻声唱一段试试');
+  } catch (e) { toast('麦克风启动失败：' + e.message, 6000); }
 }
 
 /* 渲染器（创作 / 方案 / 对照 / 资产库共用） */
@@ -1034,6 +1247,7 @@ async function saveAgents(reset = false) {
 }
 
 function bind() {
+  if ($('#rt-btn')) $('#rt-btn').onclick = toggleRealtime;
   // 局域网访问（手机/平板）
   if ($('#lan-toggle')) {
     $('#lan-toggle').onclick = async () => {
@@ -1137,7 +1351,15 @@ function bind() {
   $('#align-btn').onclick = runAlign;
   $('#songlrc-wf-btn').onclick = buildSongLrcWorkflow;
   $('#export-btn').onclick = exportBundle;
-  window.addEventListener('resize', () => state.profile && renderReport(state.profile));
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!state.profile) return;
+      drawHeatmap(state.profile.analysis);
+      if (chartState.data) drawChartLayered(chartState.data);
+    }, 180);
+  });
 }
 
 function renderLan(st) {
