@@ -822,6 +822,14 @@ function initLazy() {
   });
   $('#lazy-tone').onclick = () => lazyToday && playPracticeDemo(lazyToday.lesson_id, false, $('#lazy-tone'));
   $('#lazy-demo-slow').onclick = () => lazyToday && playPracticeDemo(lazyToday.lesson_id, true, $('#lazy-demo-slow'));
+  if ($('#lazy-voice')) {
+    $('#lazy-voice').value = demoVoice;
+    $('#lazy-voice').onchange = () => {
+      demoVoice = $('#lazy-voice').value;
+      localStorage.setItem('va_demo_voice', demoVoice);
+      stopDemoPlayback();
+    };
+  }
   $('#lazy-stop-demo').onclick = () => { stopDemoPlayback(); toast('已停止播放'); };
   $('#lazy-rec-btn').onclick = toggleLazyRecord;
   $('#lazy-file').onchange = (e) => e.target.files[0] && lazySubmitPractice(e.target.files[0]);
@@ -970,6 +978,7 @@ async function playTargetTone(hz) {
 }
 /* 分课发声示范：后端本地合成「嘶/嗯/啊/滑音/唇颤/音阶」音频，支持正常/慢速 */
 let demoAudio = null, demoBtn = null, demoObjectUrl = null;
+let demoVoice = localStorage.getItem('va_demo_voice') || 'female';
 function stopDemoPlayback() {
   if (demoAudio) { try { demoAudio.pause(); } catch (e) { /* ignore */ } demoAudio.currentTime = 0; demoAudio = null; }
   if (demoObjectUrl) { try { URL.revokeObjectURL(demoObjectUrl); } catch (e) { /* ignore */ } demoObjectUrl = null; }
@@ -983,7 +992,7 @@ async function playPracticeDemo(lessonId, slow, btn) {
   const orig = btn ? (btn.dataset.orig || btn.textContent) : '';
   if (btn) { btn.dataset.orig = orig; btn.textContent = '加载示范…'; btn.disabled = true; }
   try {
-    const url = `/api/training/demo?lesson_id=${encodeURIComponent(lessonId)}&slow=${slow ? 1 : 0}`;
+    const url = `/api/training/demo?lesson_id=${encodeURIComponent(lessonId)}&slow=${slow ? 1 : 0}&voice=${encodeURIComponent(demoVoice)}`;
     const r = await fetch(url);
     if (!r.ok) throw new Error('无法获取示范音频');
     const label = decodeURIComponent(r.headers.get('X-Demo-Label') || '');
@@ -1054,6 +1063,11 @@ function selectLesson(id) {
       <button class="primary" id="play-demo">▶ ${t('train.demo')}</button>
       <button class="secondary" id="play-demo-slow">${t('train.demo_slow')}</button>
       <button class="secondary demo-stop" id="stop-demo" hidden>■ 停止播放</button>
+      <select id="demo-voice" style="width:auto;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text)">
+        <option value="female">女声 · 婷婷</option>
+        <option value="male">男声 · 明文（低八度）</option>
+        <option value="hum">哼唱 · 婷婷哼唱</option>
+      </select>
       ${lesson.target_hz ? `<button class="secondary" id="play-tone">♪ ${t('train.play_tone')} ${esc(lesson.target_note || '')}</button>` : ''}
       <button class="primary" id="train-rec-btn"><span class="rec-dot"></span> ${t('train.record')}</button>
       <label class="upload-btn" style="padding:9px 12px;font-size:12px">${t('train.import')}<input id="train-file" type="file" accept="audio/*" hidden /></label>
@@ -1063,6 +1077,14 @@ function selectLesson(id) {
     <div id="training-feedback"></div>`;
   $('#play-demo').onclick = () => playPracticeDemo(lesson.id, false, $('#play-demo'));
   $('#play-demo-slow').onclick = () => playPracticeDemo(lesson.id, true, $('#play-demo-slow'));
+  if ($('#demo-voice')) {
+    $('#demo-voice').value = demoVoice;
+    $('#demo-voice').onchange = () => {
+      demoVoice = $('#demo-voice').value;
+      localStorage.setItem('va_demo_voice', demoVoice);
+      stopDemoPlayback();
+    };
+  }
   $('#stop-demo').onclick = () => { stopDemoPlayback(); toast('已停止播放'); };
   if (lesson.target_hz) $('#play-tone').onclick = () => playTargetTone(lesson.target_hz);
   $('#train-rec-btn').onclick = toggleTrainRecord;

@@ -60,6 +60,11 @@
           <div class="actions" style="margin-top:18px">
             <button class="secondary" id="lazy-tone">▶ <span data-i18n="train.demo">听这一课的发声示范</span></button>
             <button class="secondary" id="lazy-demo-slow">慢速</button>
+            <select id="lazy-voice" style="width:auto;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text)">
+              <option value="female">女声 · 婷婷</option>
+              <option value="male">男声 · 明文（低八度）</option>
+              <option value="hum">哼唱 · 婷婷哼唱</option>
+            </select>
             <button class="secondary demo-stop" id="lazy-stop-demo" hidden>■ 停止播放</button>
             <button class="primary lazy-big" id="lazy-rec-btn"><span class="eq-bars"><i></i><i></i><i></i><i></i><i></i></span> <span id="lazy-rec-label" data-i18n="train.record">录一段跟唱</span></button>
             <label class="upload-btn" style="flex:1 1 200px;padding:16px"><span data-i18n="train.import">或导入练习音频</span><input id="lazy-file" type="file" accept="audio/*" hidden /></label>

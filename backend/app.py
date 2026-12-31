@@ -160,12 +160,14 @@ class Handler(BaseHTTPRequestHandler):
                     self._send({"error": "未知课程"}, 404)
                     return
                 slow = qs.get("slow", ["0"])[0] in ("1", "true", "yes")
-                wav_bytes, label, ms = synthesize_demo(lid, slow=slow)
+                voice = qs.get("voice", ["female"])[0]
+                wav_bytes, label, ms = synthesize_demo(lid, slow=slow, voice=voice)
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/wav")
                 self.send_header("Content-Length", str(len(wav_bytes)))
                 self.send_header("X-Demo-Label", urllib.parse.quote(label))
                 self.send_header("X-Demo-Ms", str(ms))
+                self.send_header("X-Demo-Voice", voice)
                 self.send_header("Cache-Control", "public, max-age=86400")
                 self.end_headers()
                 self.wfile.write(wav_bytes)
