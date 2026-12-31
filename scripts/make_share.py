@@ -11,9 +11,9 @@ OUT = ROOT / "share"
 OUT.mkdir(exist_ok=True)
 
 REPO = "https://github.com/Moolight/dsh-vocal-atelier"
-RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.6.0"
-DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.6.0/VocalAtelier-1.6.0-win-x64.zip"
-VERSION = "v1.6.0"
+RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.6.1"
+DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.6.1/VocalAtelier-1.6.1-win-x64.zip"
+VERSION = "v1.6.1"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 FONT_REG = r"C:\Windows\Fonts\msyh.ttc"
