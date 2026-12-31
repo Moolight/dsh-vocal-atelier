@@ -1,7 +1,7 @@
 {
   "name": "vocal-atelier-desktop",
   "productName": "VocalAtelier",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "声域工坊 · Vocal Atelier 桌面端",
   "main": "main.js",

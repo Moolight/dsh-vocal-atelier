@@ -11,9 +11,9 @@ OUT = ROOT / "share"
 OUT.mkdir(exist_ok=True)
 
 REPO = "https://github.com/Moolight/dsh-vocal-atelier"
-RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.5.0"
-DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.5.0/VocalAtelier-1.5.0-win-x64.zip"
-VERSION = "v1.5.0"
+RELEASE = "https://github.com/Moolight/dsh-vocal-atelier/releases/tag/v1.6.0"
+DOWNLOAD = "https://github.com/Moolight/dsh-vocal-atelier/releases/download/v1.6.0/VocalAtelier-1.6.0-win-x64.zip"
+VERSION = "v1.6.0"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 FONT_REG = r"C:\Windows\Fonts\msyh.ttc"
@@ -93,7 +93,7 @@ def make_poster(size: tuple[int, int], qr_repo: Path, qr_release: Path, name: st
 
     y += 18
     feats = [
-        ("零基础练声纠错", "13 课练声路径，录一段就告诉你偏高/偏低、气够不够、下一步练什么"),
+        ("零基础练声纠错", "13 课发声示范（正常/慢速）+ 录一段就告诉你偏高/偏低、气够不够"),
         ("声域报告", "半音热力图、换声点、推荐调性与移调建议"),
         ("分部件词曲编", "作曲 / 作词 / 编曲 / 演唱独立重生成，支持原伴奏改词"),
         ("可选大模型", "本地 Qwen 按设备下载，或接 OpenAI 兼容 API；带 token 用量与余额"),

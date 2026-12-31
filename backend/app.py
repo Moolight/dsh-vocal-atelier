@@ -64,6 +64,7 @@ from backend.io.library import list_assets, load_asset  # noqa: E402
 from backend.lazy import one_click_compose, today_plan  # noqa: E402
 from backend.training.coach import evaluate_attempt, training_status  # noqa: E402
 from backend.training.curriculum import get_lesson  # noqa: E402
+from backend.training.demo import DEMO_SPECS, synthesize_demo  # noqa: E402
 
 UPLOAD_DIR = ROOT / "drafts" / "uploads"
 ALIGN_DIR = ROOT / "drafts" / "align"
@@ -153,6 +154,21 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(offline_capability())
             elif route == "/api/training/status":
                 self._send(training_status())
+            elif route == "/api/training/demo":
+                lid = qs.get("lesson_id", ["l0_hum"])[0]
+                if lid not in DEMO_SPECS:
+                    self._send({"error": "未知课程"}, 404)
+                    return
+                slow = qs.get("slow", ["0"])[0] in ("1", "true", "yes")
+                wav_bytes, label, ms = synthesize_demo(lid, slow=slow)
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(wav_bytes)))
+                self.send_header("X-Demo-Label", urllib.parse.quote(label))
+                self.send_header("X-Demo-Ms", str(ms))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                self.wfile.write(wav_bytes)
             elif route == "/api/lazy/today":
                 self._send(today_plan())
             elif route == "/api/creation/workbench":

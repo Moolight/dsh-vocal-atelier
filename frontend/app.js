@@ -820,7 +820,8 @@ function initLazy() {
     lazyMood = b.dataset.mood;
     $('#lazy-moods').querySelectorAll('button').forEach((x) => x.classList.toggle('active-mood', x === b));
   });
-  $('#lazy-tone').onclick = () => lazyToday && playTargetTone(lazyToday.target_hz);
+  $('#lazy-tone').onclick = () => lazyToday && playPracticeDemo(lazyToday.lesson_id, false, $('#lazy-tone'));
+  $('#lazy-demo-slow').onclick = () => lazyToday && playPracticeDemo(lazyToday.lesson_id, true, $('#lazy-demo-slow'));
   $('#lazy-rec-btn').onclick = toggleLazyRecord;
   $('#lazy-file').onchange = (e) => e.target.files[0] && lazySubmitPractice(e.target.files[0]);
   $('#lazy-compose-btn').onclick = lazyCompose;
@@ -835,7 +836,7 @@ async function loadLazyToday() {
     $('#lazy-why').textContent = lazyToday.why_short;
     $('#lazy-steps').innerHTML = lazyToday.steps_short.map((s, i) =>
       `<li><div class="p-title"><span>${i + 1}.</span></div><p>${esc(s)}</p></li>`).join('');
-    $('#lazy-tone').hidden = !lazyToday.target_hz;
+    $('#lazy-tone').hidden = false;
     $('#lazy-feedback').innerHTML = '';
   } catch (e) { $('#lazy-cheer').textContent = e.message; }
 }
@@ -965,6 +966,29 @@ async function playTargetTone(hz) {
     }
   }
 }
+/* 分课发声示范：后端本地合成「嘶/嗯/啊/滑音/唇颤/音阶」音频，支持正常/慢速 */
+let demoAudio = null;
+async function playPracticeDemo(lessonId, slow, btn) {
+  if (demoAudio) { try { demoAudio.pause(); } catch (e) { /* ignore */ } demoAudio = null; }
+  const orig = btn ? (btn.dataset.orig || btn.textContent) : '';
+  if (btn) { btn.dataset.orig = orig; btn.textContent = '加载示范…'; btn.disabled = true; }
+  try {
+    const url = `/api/training/demo?lesson_id=${encodeURIComponent(lessonId)}&slow=${slow ? 1 : 0}`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('无法获取示范音频');
+    const label = decodeURIComponent(r.headers.get('X-Demo-Label') || '');
+    const blob = await r.blob();
+    demoAudio = new Audio(URL.createObjectURL(blob));
+    btn.disabled = false;
+    demoAudio.onended = () => { if (btn) btn.textContent = orig; };
+    await demoAudio.play();
+    if (btn) btn.textContent = '播放中…';
+    toast('正在播放发声示范' + (label ? '：' + label : ''), 4200);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+    toast('示范播放失败：' + e.message, 5500);
+  }
+}
 async function loadTraining() {
   try {
     const st = await api('/api/training/status');
@@ -1011,6 +1035,8 @@ function selectLesson(id) {
     <div class="subblock"><h3>${t('train.mistakes')}</h3><div class="chords">${lesson.mistakes.map((m) => `<span class="chord bad">${esc(m)}</span>`).join('')}</div></div>
     <p class="hint">${esc(lesson.tip || '')}</p>
     <div class="actions">
+      <button class="primary" id="play-demo">▶ ${t('train.demo')}</button>
+      <button class="secondary" id="play-demo-slow">${t('train.demo_slow')}</button>
       ${lesson.target_hz ? `<button class="secondary" id="play-tone">♪ ${t('train.play_tone')} ${esc(lesson.target_note || '')}</button>` : ''}
       <button class="primary" id="train-rec-btn"><span class="rec-dot"></span> ${t('train.record')}</button>
       <label class="upload-btn" style="padding:9px 12px;font-size:12px">${t('train.import')}<input id="train-file" type="file" accept="audio/*" hidden /></label>
@@ -1018,6 +1044,8 @@ function selectLesson(id) {
     <div class="rec-time mono" id="train-time" hidden></div>
     ${b ? `<p class="hint">历史最佳：<strong class="mono">${b.score} 分</strong> ${b.passed ? '✓ 已过关' : '· 继续练'}</p>` : ''}
     <div id="training-feedback"></div>`;
+  $('#play-demo').onclick = () => playPracticeDemo(lesson.id, false, $('#play-demo'));
+  $('#play-demo-slow').onclick = () => playPracticeDemo(lesson.id, true, $('#play-demo-slow'));
   if (lesson.target_hz) $('#play-tone').onclick = () => playTargetTone(lesson.target_hz);
   $('#train-rec-btn').onclick = toggleTrainRecord;
   $('#train-file').onchange = (e) => e.target.files[0] && submitPractice(e.target.files[0]);
